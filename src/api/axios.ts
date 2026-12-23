@@ -1,5 +1,5 @@
 
-import axios from 'axios'
+import axios from 'axios' //to make HTTPS request
 
 const api = axios.create({
   baseURL: '/api/v1',

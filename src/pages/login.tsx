@@ -20,8 +20,9 @@ interface LoginResponse {
 }
 
 function Login() {
-    const navigate = useNavigate()
-  const [role, setRole] = useState<'customer' | 'organizer'>('customer')
+  const navigate = useNavigate()
+
+  const [role, setRole] = useState<'customer' | 'organizer' | 'admin'>('customer')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -29,6 +30,7 @@ function Login() {
 
   const isCustomer = role === 'customer'
 
+  // Handle login
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
@@ -55,7 +57,7 @@ function Login() {
       const roles = user.roles ?? []
 
       if (!roles.includes(role)) {
-        // Clear the session if the selected role is not authorized
+        // Clear session if user does not have selected role
         try {
           await api.delete('/logout')
         } catch {
@@ -64,11 +66,11 @@ function Login() {
 
         if (role === 'organizer') {
           setMessage(
-            'Organizer access is not approved for this account yet. Please check your organizer registration status.'
+            'Organizer access is not approved for this account yet. Please wait for admin approval.'
           )
         } else {
           setMessage(
-            'This account does not have customer access.'
+            `This account does not have ${role} access.`
           )
         }
 
@@ -76,12 +78,13 @@ function Login() {
         return
       }
 
-      navigate('/home', {
-  state: {
-    user,
-    toast: `Welcome back, ${user.name}! Login successful.`,
-  },
-})
+      // Redirect based on account role
+      navigate(role === 'admin' ? '/admin' : '/home', {
+        state: {
+          user,
+          toast: `Welcome back, ${user.name}! Login successful.`,
+        },
+      })
 
     } catch (error) {
       if (isAxiosError(error)) {
@@ -115,9 +118,18 @@ function Login() {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lavender-tint text-on-lavender-tint font-label text-label-sm">
               <span className="material-symbols-outlined text-body-sm">
-                {isCustomer ? 'person' : 'business_center'}
+                {role === 'customer'
+                  ? 'person'
+                  : role === 'organizer'
+                    ? 'business_center'
+                    : 'admin_panel_settings'}
               </span>
-              {isCustomer ? 'Customer Login' : 'Organizer Login'}
+
+              {role === 'customer'
+                ? 'Customer Login'
+                : role === 'organizer'
+                  ? 'Organizer Login'
+                  : 'Admin Login'}
             </span>
           </div>
 
@@ -126,6 +138,7 @@ function Login() {
             <h2 className="font-headline text-headline-md text-deep-navy">
               Welcome Back
             </h2>
+
             <p className="font-body text-body-sm text-on-surface-variant mt-1">
               Log in to continue your Eventify journey.
             </p>
@@ -137,7 +150,9 @@ function Login() {
               Select Account Type
             </span>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
+
+              {/* CUSTOMER BUTTON */}
               <button
                 type="button"
                 onClick={() => {
@@ -157,15 +172,16 @@ function Login() {
                 Customer
               </button>
 
+              {/* ORGANIZER BUTTON */}
               <button
                 type="button"
                 onClick={() => {
                   setRole('organizer')
                   setMessage('')
                 }}
-                aria-pressed={!isCustomer}
+                aria-pressed={role === 'organizer'}
                 className={`flex items-center justify-center gap-2 py-3 px-4 rounded-md border-2 font-label text-label-md transition-colors ${
-                  !isCustomer
+                  role === 'organizer'
                     ? 'border-vibrant-purple bg-lavender-soft text-deep-navy'
                     : 'border-outline bg-white text-on-surface-variant hover:bg-lavender-soft'
                 }`}
@@ -175,6 +191,27 @@ function Login() {
                 </span>
                 Organizer
               </button>
+
+              {/* ADMIN BUTTON */}
+              <button
+                type="button"
+                onClick={() => {
+                  setRole('admin')
+                  setMessage('')
+                }}
+                aria-pressed={role === 'admin'}
+                className={`flex items-center justify-center gap-2 py-3 px-4 rounded-md border-2 font-label text-label-md transition-colors ${
+                  role === 'admin'
+                    ? 'border-vibrant-purple bg-lavender-soft text-deep-navy'
+                    : 'border-outline bg-white text-on-surface-variant hover:bg-lavender-soft'
+                }`}
+              >
+                <span className="material-symbols-outlined text-title-md text-vibrant-purple">
+                  admin_panel_settings
+                </span>
+                Admin
+              </button>
+
             </div>
           </div>
 
@@ -183,6 +220,7 @@ function Login() {
             className="flex flex-col gap-4"
             onSubmit={handleLogin}
           >
+
             {/* EMAIL */}
             <div>
               <label
@@ -244,6 +282,7 @@ function Login() {
                   name="remember"
                   className="rounded border-outline text-vibrant-purple focus:ring-vibrant-purple"
                 />
+
                 <span className="font-body text-body-sm text-on-surface-variant">
                   Remember me
                 </span>
@@ -279,14 +318,17 @@ function Login() {
             >
               {loading
                 ? 'Logging in...'
-                : `Login as ${isCustomer ? 'Customer' : 'Organizer'}`}
+                : `Login as ${role.charAt(0).toUpperCase() + role.slice(1)}`}
             </button>
+
           </form>
 
           {/* SIGNUP LINKS */}
           <div className="pt-4 border-t border-outline-variant text-center flex flex-col gap-1.5">
+
             <p className="font-body text-body-sm text-on-surface-variant">
               Don't have an account?
+
               <Link
                 to="/customer-signup"
                 className="font-label text-label-md text-vibrant-purple hover:text-vibrant-purple-hover ml-1"
@@ -297,6 +339,7 @@ function Login() {
 
             <p className="font-body text-body-sm text-on-surface-variant">
               Hosting an event?
+
               <Link
                 to="/organizer-signup"
                 className="font-label text-label-md text-deep-navy hover:text-vibrant-purple ml-1"
@@ -304,6 +347,7 @@ function Login() {
                 Register as Organizer
               </Link>
             </p>
+
           </div>
 
         </div>
@@ -313,6 +357,7 @@ function Login() {
         </p>
 
       </main>
+
     </div>
   )
 }
