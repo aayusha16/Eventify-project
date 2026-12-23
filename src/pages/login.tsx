@@ -55,6 +55,9 @@ function Login() {
 
       // Check whether the user has the selected role
       const roles = user.roles ?? []
+      console.log('Selected login role:', role)
+console.log('Roles returned by backend:', roles)
+console.log('Logged-in user:', user)
 
       if (!roles.includes(role)) {
         // Clear session if user does not have selected role
@@ -79,13 +82,20 @@ function Login() {
       }
 
       // Redirect based on account role
-      navigate(role === 'admin' ? '/admin' : '/home', {
-        state: {
-          user,
-          toast: `Welcome back, ${user.name}! Login successful.`,
-        },
-      })
+     
+const dashboard =
+  role === 'admin'
+    ? '/admin'
+    : role === 'organizer'
+      ? '/organizer-dashboard'
+      : '/customer-dashboard'
 
+navigate(dashboard, {
+  state: {
+    user,
+    toast: `Welcome back, ${user.name}! Login successful.`,
+  },
+})
     } catch (error) {
       if (isAxiosError(error)) {
         const data = error.response?.data
